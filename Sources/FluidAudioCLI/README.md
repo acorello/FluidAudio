@@ -11,6 +11,8 @@ swift build -c release
 
 ## Commands Overview
 
+Run `fluidaudiocli help` to browse commands by task. Use `fluidaudiocli help --task=transcribe` to narrow the list, or `fluidaudiocli help --task=all` to include benchmarks. For options, run `fluidaudiocli <command> --help` unless the command is marked `[no --help]`.
+
 ### 1. `process` - Audio Diarization
 Process a single audio file to identify speakers and their segments.
 
@@ -31,32 +33,20 @@ swift run fluidaudiocli process audio.wav --debug
 - `--debug`: Enable debug output
 
 ### 2. `transcribe` - Audio Transcription
-Transcribe audio files using streaming ASR with real-time updates.
+Transcribe audio files in batch or streaming mode.
 
 ```bash
-# Basic transcription
-swift run fluidaudiocli transcribe audio.wav
+# Transcribe a file in batch mode
+swift run fluidaudiocli transcribe audio.mp3
 
-# With low-latency configuration
-swift run fluidaudiocli transcribe audio.wav --config low-latency
+# Transcribe a file in streaming mode
+swift run fluidaudiocli transcribe audio.mp3 --streaming
 
-# With debug output
-swift run fluidaudiocli transcribe audio.wav --debug
-
-# Compare with direct ASR API
-swift run fluidaudiocli transcribe audio.wav --compare
+# List readable audio extensions reported by macOS
+swift run fluidaudiocli transcribe --list-formats
 ```
 
-**Options:**
-- `--config <type>`: Configuration type: `default`, `low-latency`, `high-accuracy`
-- `--debug`: Show debug information
-- `--compare`: Compare streaming API with direct ASR API
-- `--help, -h`: Show help message
-
-**Configurations:**
-- `default`: 2.5s chunks, 0.85 confirmation threshold
-- `low-latency`: 2.0s chunks, 0.75 confirmation threshold
-- `high-accuracy`: 3.0s chunks, 0.90 confirmation threshold
+For all options, run `swift run fluidaudiocli transcribe --help`.
 
 ### 3. `multi-stream` - Parallel Transcription
 Transcribe multiple audio files in parallel using shared ASR models.
@@ -206,7 +196,7 @@ swift run fluidaudiocli diarization-benchmark --dataset ami-sdm --output results
 swift run fluidaudiocli process audio.wav --threshold 0.7
 
 # 4. Transcribe audio
-swift run fluidaudiocli transcribe audio.wav --config low-latency
+swift run fluidaudiocli transcribe audio.wav
 
 # 5. Multi-stream transcription
 swift run fluidaudiocli multi-stream mic.wav system.wav
@@ -227,4 +217,4 @@ swift run fluidaudiocli process IS1001a.Mix-Headset.wav --threshold 0.7
 
 3. **Performance**: Use release build (`swift build -c release`) for best performance.
 
-4. **Audio Format**: The CLI automatically handles various audio formats and sample rates.
+4. **Audio Format**: Run `swift run fluidaudiocli transcribe --list-formats` to check which audio file extensions macOS reports as readable.

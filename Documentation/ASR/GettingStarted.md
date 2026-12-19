@@ -77,6 +77,8 @@ Working offline? Follow the [Manual Model Loading guide](ManualModelLoading.md) 
 
 ## CLI
 
+Run `swift run fluidaudiocli transcribe --list-formats` to see the audio file extensions that Core Audio reports as readable on this Mac. A listed extension does not guarantee that every codec in that container can be decoded.
+
 ```bash
 # Transcribe an audio file (batch)
 swift run fluidaudiocli transcribe audio.wav

@@ -534,6 +534,22 @@ enum TranscribeCommand {
             exit(0)
         }
 
+        if arguments.contains("--list-formats") {
+            guard arguments == ["--list-formats"] else {
+                fputs("ERROR: --list-formats must be used on its own\n", stderr)
+                exit(1)
+            }
+            do {
+                for fileExtension in try ReadableAudioFileExtensions.discover() {
+                    print(".\(fileExtension)")
+                }
+            } catch {
+                fputs("ERROR: could not list readable audio formats: \(error.localizedDescription)\n", stderr)
+                exit(1)
+            }
+            return
+        }
+
         guard let audioFile = arguments.first, !audioFile.isEmpty else {
             fputs("ERROR: No audio file specified\n", stderr)
             fflush(stderr)
@@ -1403,9 +1419,11 @@ enum TranscribeCommand {
         let usage = """
             Transcribe Command Usage:
                 fluidaudio transcribe <audio_file> [options]
+                fluidaudio transcribe --list-formats
 
             COMMON OPTIONS:
                 --help, -h                     Show this help message
+                --list-formats                 List readable audio extensions reported by macOS, one per line
                 --streaming                    Use streaming mode with chunk simulation
                 --metadata                     Show confidence, start time, and end time
                 --word-timestamps              Show word-level timestamps in results
