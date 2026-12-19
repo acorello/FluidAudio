@@ -15,7 +15,7 @@ final class VersionCommandTests: XCTestCase {
         XCTAssertEqual(
             output,
             """
-            FluidAudio CLI
+            FluidAudio CLI (acorello customization)
             Version: v0.18.7
             Source repository: https://github.com/FluidInference/FluidAudio.git
             Commit: 0123456789abcdef
@@ -32,7 +32,7 @@ final class VersionCommandTests: XCTestCase {
         XCTAssertEqual(
             output,
             """
-            FluidAudio CLI
+            FluidAudio CLI (acorello customization)
             Version: untagged
             Source repository: git@github.com:example/FluidAudio.git
             Commit: 0123456789abcdef (dirty)
@@ -43,7 +43,7 @@ final class VersionCommandTests: XCTestCase {
         XCTAssertEqual(
             VersionCommand.output(info: [:]),
             """
-            FluidAudio CLI
+            FluidAudio CLI (acorello customization)
             Version: unknown (build metadata not recorded)
             Upstream repository: https://github.com/FluidInference/FluidAudio
             """)
