@@ -3,7 +3,7 @@ import CoreML
 import FluidAudio
 import Foundation
 
-/// `nemotron35-transcribe <audio> [--no-speakers] [--out t.txt] [--json t.json] [--model-dir dir]
+/// `nemotron35-transcribe <audio> [--no-speakers] [--out file|-] [--json t.json] [--model-dir dir]
 ///  [--compute-units gpu|ane|all] [--diarizer-units ane|gpu|all]`
 ///
 /// Nemotron 3.5 Transcribe Lite: words with 40 ms start times from the ASR encoder + CTC head, and
@@ -29,7 +29,12 @@ enum Nemotron35TranscribeCommand {
             }
             switch arg {
             case "--no-speakers": speakers = false
-            case "--out": outPath = next()
+            case "--out":
+                guard let destination = next(), !destination.isEmpty, !destination.hasPrefix("--") else {
+                    report("--out requires a file path or '-' for stdout")
+                    exit(1)
+                }
+                outPath = destination
             case "--json": jsonPath = next()
             case "--model-dir": modelDir = next()
             case "--compute-units": computeUnits = parseUnits(next(), default: .cpuAndGPU)
@@ -56,7 +61,7 @@ enum Nemotron35TranscribeCommand {
             let audio = try AudioConverter().resampleAudioFile(path: audioPath)
             let duration = Double(audio.count) / Double(NemotronTranscribeLiteConfig.sampleRate)
 
-            print("Loading Nemotron 3.5 Transcribe Lite (not part of the timed run) ...")
+            report("Loading Nemotron 3.5 Transcribe Lite (not part of the timed run) ...")
             let models: NemotronTranscribeLiteModels
             if let modelDir {
                 models = try NemotronTranscribeLiteModels.load(
@@ -77,20 +82,26 @@ enum Nemotron35TranscribeCommand {
                 result = try await manager.transcribe(audio: audio)
             }
 
-            printTranscript(result)
+            let transcript = formattedTranscript(result.turns)
+            switch outPath {
+            case nil, "-":
+                try FileHandle.standardOutput.write(contentsOf: Data(transcript.utf8))
+            case let path?:
+                try transcript.write(toFile: path, atomically: true, encoding: .utf8)
+            }
+
             let t = result.timings
             let nSpeakers = Set(result.words.compactMap(\.speaker)).count
-            print(
-                "\n\(String(format: "%.1f", duration / 60)) min of audio -> \(result.words.count) words"
+            report(
+                "\(String(format: "%.1f", duration / 60)) min of audio -> \(result.words.count) words"
                     + (speakers ? ", \(nSpeakers) speakers" : "")
                     + " in \(String(format: "%.2f", t.totalSeconds))s (\(String(format: "%.0f", result.rtfx))x realtime)"
             )
             var detail =
                 "mel + encoder \(String(format: "%.2f", t.encoderSeconds))s, CTC head \(String(format: "%.2f", t.ctcSeconds))s"
             if let d = t.diarizerSeconds { detail += ", diarizer \(String(format: "%.2f", d))s (in parallel)" }
-            print(detail)
+            report(detail)
 
-            if let outPath { try taggedText(result).write(toFile: outPath, atomically: true, encoding: .utf8) }
             if let jsonPath { try json(result, audioPath: audioPath).write(to: URL(fileURLWithPath: jsonPath)) }
         } catch {
             logger.error("Transcription failed: \(error)")
@@ -98,26 +109,21 @@ enum Nemotron35TranscribeCommand {
         }
     }
 
-    /// `[mm:ss] Speaker N: words`, speakers numbered by first appearance.
-    private static func printTranscript(_ result: NemotronTranscribeLiteResult) {
+    /// Formats one line per turn, with speakers numbered by first appearance.
+    static func formattedTranscript(_ turns: [NemotronTranscribeLiteResult.Turn]) -> String {
         var display: [Int: Int] = [:]
-        for turn in result.turns {
-            let stamp = String(format: "[%02d:%02d]", Int(turn.start) / 60, Int(turn.start) % 60)
-            if let s = turn.speaker {
-                let n = display[s] ?? display.count + 1
-                display[s] = n
-                print("\(stamp) Speaker \(n): \(turn.text)")
-            } else {
-                print("\(stamp) \(turn.text)")
-            }
-        }
+        return turns.map { turn in
+            let seconds = Int(turn.start)
+            let stamp = String(format: "[%02d:%02d]", seconds / 60, seconds % 60)
+            guard let speaker = turn.speaker else { return "\(stamp) \(turn.text)\n" }
+            let number = display[speaker] ?? display.count + 1
+            display[speaker] = number
+            return "\(stamp) Speaker \(number): \(turn.text)\n"
+        }.joined()
     }
 
-    /// Plain transcript with a `<spk:N>` tag (raw diarizer slot) at every speaker change.
-    private static func taggedText(_ result: NemotronTranscribeLiteResult) -> String {
-        result.turns.map { turn in
-            (turn.speaker.map { "<spk:\($0)> " } ?? "") + turn.text
-        }.joined(separator: " ")
+    private static func report(_ message: String) {
+        try? FileHandle.standardError.write(contentsOf: Data((message + "\n").utf8))
     }
 
     private static func json(_ result: NemotronTranscribeLiteResult, audioPath: String) throws -> Data {
@@ -157,7 +163,8 @@ enum Nemotron35TranscribeCommand {
 
             Options:
               --no-speakers           Words only (skip the diarizer)
-              --out <file>            Write the transcript with <spk:N> tags at speaker changes
+              --out <file|->          Write the timestamped transcript to a file, or to stdout (default)
+                                      Progress and timings go to stderr
               --json <file>           Write words ({t, spk, w}) and timings as JSON
               --model-dir <dir>       Load from a local copy of the HF repo instead of downloading
               --compute-units <u>     Encoder + CTC head: gpu (default), ane, cpu, all

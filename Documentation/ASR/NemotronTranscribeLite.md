@@ -44,12 +44,14 @@ wall time. On the Neural Engine the encoder is about 2.5x slower than on the GPU
 ### CLI
 
 ```bash
-# Words + speakers: [mm:ss] Speaker N: ... turns, timings and RTFx
-swift run -c release fluidaudiocli nemotron35-transcribe meeting.wav
-
-# Words only, plus a <spk:N>-tagged transcript and a JSON of words ({t, spk, w}) and timings
-swift run -c release fluidaudiocli nemotron35-transcribe meeting.wav --no-speakers --json words.json
+# Save the timestamped transcript with speaker labels
 swift run -c release fluidaudiocli nemotron35-transcribe meeting.wav --out transcript.txt
+
+# Page through the transcript without progress or timings in the pipe
+swift run -c release fluidaudiocli nemotron35-transcribe meeting.wav --out - | less
+
+# Skip speaker attribution and also save word timings as JSON
+swift run -c release fluidaudiocli nemotron35-transcribe meeting.wav --no-speakers --json words.json
 ```
 
 The CLI loads and warms all models (and runs the diarizer on the first 10 s, which compiles it for the Neural Engine
