@@ -20,10 +20,14 @@ struct FluidAudioCLI {
             exitWithPeakMemory(1)
         }
 
+        let command = arguments[1]
+        if command == "--version" || command == "version" {
+            print(VersionCommand.output(info: Bundle.main.infoDictionary ?? [:]))
+            return
+        }
+
         // Log system information once at application startup
         await SystemInfo.logOnce(using: cliLogger)
-
-        let command = arguments[1]
 
         defer {
             logPeakMemoryUsage()
@@ -179,6 +183,7 @@ struct FluidAudioCLI {
                 canary-transcribe       Transcribe using Canary-1B-v2 (beta model conversion)
                 canary-earnings-benchmark  Run Canary-1B-v2 earnings custom-vocab benchmark (beta)
                 download                Download evaluation datasets
+                version, --version      Show version and source repository
                 help                    Show this help message
 
             Run 'fluidaudio <command> --help' for command-specific options.
